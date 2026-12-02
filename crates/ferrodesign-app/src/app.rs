@@ -25,7 +25,9 @@ impl NewApplication for App {
 impl ApplicationImpl for App {
     fn initialize(this: &Self) {
         crate::register_types();
-        this.styles().add(FluentTheme::new().as_style());
+        // The units of the theme the editor uses (`theme("FluentTheme")` of build.rs).
+        let parts = crate::compiled_markup::THEME_PARTS_FERROUI_THEMES_FLUENT_FLUENTTHEME;
+        this.styles().add(FluentTheme::with_parts(None, parts).as_style());
     }
     fn on_framework_initialization_completed(this: &Self) {
         let shell = EditorShell::new();
