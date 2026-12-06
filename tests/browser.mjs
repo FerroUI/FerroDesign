@@ -307,7 +307,6 @@ async function clickNative(page, name, scrollContainer) {
         }), { cause: error });
     }
     for (let attempt = 0; attempt < 16; attempt++) {
-        await frames(page);
         const view = await state(page), bounds = view.chrome[name];
         assert.ok(bounds && bounds.visible !== false && bounds.width > 0 && bounds.height > 0, name + " must exist in the native visual tree");
         const clip = scrollContainer ? view.chrome[scrollContainer] : { x: 0, y: 0, width: 1600, height: 1000 };
