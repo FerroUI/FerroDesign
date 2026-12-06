@@ -40,18 +40,24 @@ jobs:
       browser-tests: |
         scripts/browser-group.sh geometry-paint WebGPU
         scripts/browser-group.sh text-effects:1/2 WebGPU
-        scripts/browser-group.sh text-effects:2/2 WebGPU
+        scripts/browser-group.sh text-effects:3/4 WebGPU
+        scripts/browser-group.sh text-effects:7/8 WebGPU
+        scripts/browser-group.sh text-effects:8/8 WebGPU
         scripts/browser-group.sh layout-selection:1/2 WebGPU
         scripts/browser-group.sh layout-selection:2/2 WebGPU
-        scripts/browser-group.sh styles-prototype:1/2 WebGPU
-        scripts/browser-group.sh styles-prototype:2/2 WebGPU
+        scripts/browser-group.sh styles-prototype:1/3 WebGPU
+        scripts/browser-group.sh styles-prototype:2/3 WebGPU
+        scripts/browser-group.sh styles-prototype:3/3 WebGPU
         node tests/document-store-browser.mjs
       browser-tests-pull-request: |
         scripts/browser-group.sh geometry-paint WebGPU
         scripts/browser-group.sh text-effects:1/2 WebGPU
-        scripts/browser-group.sh text-effects:2/2 WebGPU
+        scripts/browser-group.sh text-effects:3/4 WebGPU
+        scripts/browser-group.sh text-effects:7/8 WebGPU
+        scripts/browser-group.sh text-effects:8/8 WebGPU
         scripts/browser-group.sh layout-selection:1/2 WebGPU
         scripts/browser-group.sh layout-selection:2/2 WebGPU
-        scripts/browser-group.sh styles-prototype:1/2 WebGPU
-        scripts/browser-group.sh styles-prototype:2/2 WebGPU
+        scripts/browser-group.sh styles-prototype:1/3 WebGPU
+        scripts/browser-group.sh styles-prototype:2/3 WebGPU
+        scripts/browser-group.sh styles-prototype:3/3 WebGPU
         node tests/document-store-browser.mjs

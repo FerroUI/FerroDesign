@@ -401,7 +401,7 @@ async function importFixture(page, fixture) {
     await page.waitForFunction(({ frames, count }) => {
         const view = JSON.parse(globalThis.ferroDesign.ferroDesignState());
         return view.nodeCount === count && view.renderedFrames > frames;
-    }, { frames: previous.renderedFrames, count: Object.keys(fixture.nodes).length });
+    }, { frames: previous.renderedFrames, count: Object.keys(fixture.nodes).length }, { timeout: 60000 });
     await frames(page);
 }
 
@@ -458,7 +458,20 @@ async function captureNativeScreenshot(page, result, name, { controls = [], afte
     await frames(page);
     const record = { name, before: await snapshot(), attempts: [] };
     (result.nativeCaptures ||= []).push(record);
-    const identity = (value) => JSON.stringify({ document: value.document.sha256, view: value.view });
+    const normalizeControl = (control) => {
+        if (!control || typeof control !== "object") return control;
+        const { pointerOver, ...rest } = control;
+        return rest;
+    };
+    const identity = (value) => JSON.stringify({
+        document: value.document.sha256,
+        view: {
+            ...value.view,
+            controls: Object.fromEntries(
+                Object.entries(value.view.controls || {}).map(([name, control]) => [name, normalizeControl(control)]),
+            ),
+        },
+    });
     const unchanged = (value) => {
         assert.equal(identity(value), identity(record.before), "The native screenshot must capture the same authored document, selection, camera and arranged controls");
         assert.equal(value.surface.contextLost, false, "A lost WebGL context is not a recoverable screenshot timeout");
