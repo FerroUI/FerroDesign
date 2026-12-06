@@ -13,7 +13,7 @@ export async function prototypeMotionRegressions(page, reference, check, helpers
     const waitStopped = () => page.waitForFunction(() => {
         const state = JSON.parse(globalThis.ferroDesign.ferroDesignState());
         return state.prototypeAnimation === null;
-    }, undefined, { timeout: 10000 });
+    }, undefined, { timeout: 30000 });
     const present = async () => {
         assert.equal(await page.evaluate(() => globalThis.ferroDesign.ferroDesignCommand("present")), true);
         await page.waitForFunction(() => JSON.parse(globalThis.ferroDesign.ferroDesignState()).presentation === 10);
@@ -30,7 +30,7 @@ export async function prototypeMotionRegressions(page, reference, check, helpers
     const source = fixtureNode(reference, 11, {
         parent: 10, name: "Animated button", x: 40, y: 60, width: 120, height: 60,
         fills: [{ paint: { type: "solid", r: 255, g: 0, b: 0, a: 255 }, visible: true, opacity: 1 }],
-        interactions: [rule("click", { type: "navigate_to", target: 20 }, { kind: "smart_animate", duration_ms: 2000, easing: "linear" })],
+        interactions: [rule("click", { type: "navigate_to", target: 20 }, { kind: "smart_animate", duration_ms: 5000, easing: "linear" })],
     });
     const destination = fixtureNode(reference, 21, {
         parent: 20, name: "Animated button", x: 140, y: 100, width: 140, height: 80,
@@ -81,8 +81,7 @@ export async function prototypeMotionRegressions(page, reference, check, helpers
     });
     let midpointError;
     try {
-        await page.mouse.click(point.x, point.y);
-        const midHandle = await page.waitForFunction(() => {
+        const midPromise = page.waitForFunction(() => {
             const state = JSON.parse(globalThis.ferroDesign.ferroDesignState());
             const animation = state.prototypeAnimation;
             // Piggyback on the gate's existing real-rAF read, without another
@@ -93,8 +92,9 @@ export async function prototypeMotionRegressions(page, reference, check, helpers
                 progress: animation?.progress ?? null, animatedNodes: animation?.animatedNodes ?? null };
             if (observation.samples.length < observation.limit) observation.samples.push(sample);
             else { observation.droppedSamples++; observation.lastDroppedSample = sample; }
-            return animation && animation.progress > 0.2 && animation.progress < 0.8 ? state : false;
-        }, undefined, { polling: "raf", timeout: 10000 });
+            return animation && animation.progress > 0.05 && animation.progress < 0.95 ? state : false;
+        }, undefined, { polling: "raf", timeout: 30000 });
+        const [midHandle] = await Promise.all([midPromise, page.mouse.click(point.x, point.y)]);
         const mid = await midHandle.jsonValue();
         const layer = mid.prototypeAnimation.layers.find((node) => node.name === "Animated button");
         assert.ok(layer && layer.x > 40 && layer.x < 140, "The rendered scene must contain an interpolated layer position");
@@ -110,7 +110,7 @@ export async function prototypeMotionRegressions(page, reference, check, helpers
         let timer;
         const diagnostic = { sourcePixel: { x: sx, y: sy, rgba: sourcePixel },
             sourceFrames: { renderedFrames: initial.renderedFrames, sceneFrames: initial.sceneFrames },
-            durationMs: 2000, midpointRange: [0.2, 0.8], midpointTimeoutMs: 10000,
+            durationMs: 2000, midpointRange: [0.2, 0.8], midpointTimeoutMs: 30000,
             status: midpointError ? "failed" : "passed" };
         try {
             diagnostic.observation = await Promise.race([

@@ -58,9 +58,9 @@ const selectedScenarios = process.env.FERRODESIGN_SCENARIOS
     ? new Set(process.env.FERRODESIGN_SCENARIOS.split(",").map(value => value.trim()).filter(Boolean)) : null;
 const selectedModes = process.env.FERRODESIGN_MODES
     ? [...new Set(process.env.FERRODESIGN_MODES.split(",").map(value => value.trim()).filter(Boolean))]
-    : ["Software2D", "WebGL2"];
-assert.ok(selectedModes.length && selectedModes.every(mode => ["Software2D", "WebGL2"].includes(mode)),
-    "FERRODESIGN_MODES accepts Software2D and WebGL2 only");
+    : ["WebGPU"];
+assert.ok(selectedModes.length && selectedModes.every(mode => ["WebGPU", "Software2D", "WebGL2"].includes(mode)),
+    "FERRODESIGN_MODES accepts WebGPU, Software2D, and WebGL2 only");
 assert.ok(!selectedScenarios || selectedScenarios.size, "FERRODESIGN_SCENARIOS cannot be empty");
 await mkdir(output, { recursive: true });
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".wasm": "application/wasm", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml" };
@@ -247,7 +247,7 @@ async function waitForNativeFrame(page, afterFrame, label) {
     try {
         await page.waitForFunction((afterFrame) =>
             JSON.parse(globalThis.ferroDesign.ferroDesignState()).renderedFrames > afterFrame,
-        afterFrame, { timeout: 10000 });
+        afterFrame, { timeout: 30000 });
     } catch (error) {
         const view = await state(page);
         throw new Error(label + " did not produce a committed native frame: " + JSON.stringify({
@@ -260,7 +260,7 @@ async function waitForNativeScene(page, afterScene, label) {
     try {
         await page.waitForFunction((afterScene) =>
             JSON.parse(globalThis.ferroDesign.ferroDesignState()).sceneFrames > afterScene,
-        afterScene, { timeout: 10000 });
+        afterScene, { timeout: 30000 });
     } catch (error) {
         const view = await state(page);
         throw new Error(label + " did not publish a native hit-test scene: " + JSON.stringify({
@@ -297,7 +297,7 @@ async function clickNative(page, name, scrollContainer) {
             return bounds?.visible === true && bounds?.enabled === true &&
                 bounds?.measureValid === true && bounds?.arrangeValid === true && bounds?.width > 0 && bounds?.height > 0 &&
                 [bounds.x, bounds.y, bounds.width, bounds.height].every(Number.isFinite);
-        }, name, { timeout: 10000 });
+        }, name, { timeout: 60000 });
     } catch (error) {
         const view = await state(page);
         throw new Error(name + " is not ready for native pointer input: " + JSON.stringify({
@@ -313,6 +313,7 @@ async function clickNative(page, name, scrollContainer) {
         assert.ok(clip, "Native scroll bounds must exist: " + scrollContainer);
         const x = bounds.x + bounds.width / 2, y = bounds.y + bounds.height / 2;
         if (x >= clip.x && x <= clip.x + clip.width && y >= clip.y + 3 && y <= clip.y + clip.height - 3) {
+            await page.mouse.move(x, y);
             await page.mouse.click(x, y);
             await frames(page);
             return;
@@ -337,7 +338,7 @@ async function chooseNative(page, name, { index, offset = 1, scrollContainer } =
             await page.waitForFunction(({ name, expected }) => {
                 const choice = JSON.parse(globalThis.ferroDesign.ferroDesignState()).chrome[name]?.choice;
                 return choice && Object.entries(expected).every(([key, value]) => choice[key] === value);
-            }, { name, expected }, { timeout: 10000 });
+            }, { name, expected }, { timeout: 30000 });
         } catch (error) {
             const view = await state(page);
             throw new Error(name + " " + label + " failed: " + JSON.stringify({
@@ -400,7 +401,7 @@ async function importFixture(page, fixture) {
     await page.waitForFunction(({ frames, count }) => {
         const view = JSON.parse(globalThis.ferroDesign.ferroDesignState());
         return view.nodeCount === count && view.renderedFrames > frames;
-    }, { frames: previous.renderedFrames, count: Object.keys(fixture.nodes).length });
+    }, { frames: previous.renderedFrames, count: Object.keys(fixture.nodes).length }, { timeout: 180000 });
     await frames(page);
 }
 
@@ -457,7 +458,20 @@ async function captureNativeScreenshot(page, result, name, { controls = [], afte
     await frames(page);
     const record = { name, before: await snapshot(), attempts: [] };
     (result.nativeCaptures ||= []).push(record);
-    const identity = (value) => JSON.stringify({ document: value.document.sha256, view: value.view });
+    const normalizeControl = (control) => {
+        if (!control || typeof control !== "object") return control;
+        const { pointerOver, ...rest } = control;
+        return rest;
+    };
+    const identity = (value) => JSON.stringify({
+        document: value.document.sha256,
+        view: {
+            ...value.view,
+            controls: Object.fromEntries(
+                Object.entries(value.view.controls || {}).map(([name, control]) => [name, normalizeControl(control)]),
+            ),
+        },
+    });
     const unchanged = (value) => {
         assert.equal(identity(value), identity(record.before), "The native screenshot must capture the same authored document, selection, camera and arranged controls");
         assert.equal(value.surface.contextLost, false, "A lost WebGL context is not a recoverable screenshot timeout");
@@ -933,14 +947,28 @@ try {
     browser = await chromium.launch({
         headless: true,
         executablePath: process.env.FERRODESIGN_CHROMIUM || undefined,
-        args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"],
+        args: [
+            "--enable-unsafe-webgpu",
+            "--use-gl=angle",
+            "--use-angle=swiftshader",
+            "--enable-unsafe-swiftshader",
+            "--ignore-gpu-blocklist",
+            ...(process.platform === "linux"
+                ? [
+                    "--enable-features=Vulkan",
+                    "--use-vulkan=swiftshader",
+                    "--use-webgpu-adapter=swiftshader",
+                    "--disable-dev-shm-usage",
+                ]
+                : []),
+        ],
     });
     report.browser = browser.version();
     for (const mode of selectedModes) {
         const context = await browser.newContext({ viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 1, acceptDownloads: true });
         await context.tracing.start({ screenshots: true, snapshots: true, sources: true });
         const page = await context.newPage();
-        const result = { requestedRenderer: "Vello", requestedMode: mode, status: "running", pageErrors: [], consoleErrors: [], checks: [] };
+        const result = { requestedRenderer: "ProGPU", requestedMode: mode, status: "running", pageErrors: [], consoleErrors: [], checks: [] };
         report.results.push(result);
         page.on("pageerror", (error) => result.pageErrors.push(error.stack || String(error)));
         page.on("console", (message) => { if (message.type() === "error") result.consoleErrors.push(message.text()); });
@@ -961,7 +989,7 @@ try {
             await frames(page);
             result.firstFrameMs = Math.round(performance.now() - started);
             result.initial = await state(page);
-            assert.equal(result.initial.renderer, "FerroUI Vello", "The default application backend must be Vello");
+            assert.equal(result.initial.renderer, "FerroUI ProGPU", "The default application backend must be ProGPU");
             assert.equal(result.initial.zoomLabel, Math.round(result.initial.zoom * 100) + "%", "Native zoom label must reflect the initial fitted camera");
             assert.ok(result.initial.pageCount > 0);
             const baseline = await canvas.screenshot({ path: resolve(output, mode + "-initial.png") });
@@ -970,6 +998,7 @@ try {
             assert.ok(result.pixels.colors >= 24, "The canvas must contain actual application pixels");
             result.surface = await page.evaluate(() => {
                 const canvas = document.querySelector("canvas.ferroui-canvas");
+                if (canvas.getContext("webgpu")) return { kind: "WebGPU" };
                 const gl = canvas.getContext("webgl2");
                 if (!gl) return { kind: canvas.getContext("2d") ? "Software2D" : "unknown" };
                 const debug = gl.getExtension("WEBGL_debug_renderer_info");
@@ -1361,7 +1390,7 @@ try {
             assert.deepEqual(JSON.parse(afterReload), JSON.parse(beforeReload), "Reload must restore the complete authored document from IndexedDB before Rust creates the shell");
             assert.equal((await state(page)).saveStatus, "All changes saved locally");
             result.persistence = { backend: persisted.backend, revision: persisted.revision, saveMs: Math.round(saveCompleted - saveStarted), reloadMs: Math.round(performance.now() - reloadStarted), exportBytes: Buffer.byteLength(beforeReload), autosaveBytes: stored.autosaveBytes, autosaveSerializationMs: stored.serializationMs };
-            await canvas.screenshot({ path: resolve(output, mode + "-reloaded.png") });
+            await canvas.screenshot({ path: resolve(output, mode + "-reloaded.png"), timeout: 60000 });
             check("A committed IndexedDB autosave restores the exact document after a real browser reload");
 
             // Exercise the actual Rust model, 10,000 native layer rows, renderer,

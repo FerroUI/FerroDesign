@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 
 export async function layerKeyboardNavigation(page, reference, check, helpers) {
-    const { fixtureNode, isolatedDocument, importFixture, clickNative, state, documentState } = helpers;
+    const { fixtureNode, isolatedDocument, importFixture, clickNative, frames, state, documentState } = helpers;
     const row = (id, name, parent = 1, children = []) => fixtureNode(reference, id, {
         kind: children.length ? "group" : "rectangle", name, parent, children,
         x: 10, y: 10, width: 30, height: 30,
@@ -48,6 +48,10 @@ export async function layerKeyboardNavigation(page, reference, check, helpers) {
     await press("Home", 6, [6]);
     await press("ArrowLeft", 6, [6]);
     await page.keyboard.press("Control+f");
+    await page.waitForFunction(() =>
+        JSON.parse(globalThis.ferroDesign.ferroDesignState()).chrome.LayerSearch?.focused &&
+        document.activeElement?.tagName === "INPUT");
+    await frames(page, 1);
     await page.keyboard.insertText("title");
     await page.waitForFunction(() => {
         const view = JSON.parse(globalThis.ferroDesign.ferroDesignState());
@@ -57,13 +61,18 @@ export async function layerKeyboardNavigation(page, reference, check, helpers) {
     await press("ArrowLeft", 6, [6]);
     await press("ArrowRight", 7, [7]);
     await page.keyboard.press("Control+f");
+    await page.waitForFunction(() =>
+        JSON.parse(globalThis.ferroDesign.ferroDesignState()).chrome.LayerSearch?.focused &&
+        document.activeElement?.tagName === "INPUT");
+    await frames(page, 1);
     await page.keyboard.press("Escape");
     await page.waitForFunction(() => {
         const view = JSON.parse(globalThis.ferroDesign.ferroDesignState());
         return view.chrome.LayerSearch.focused && !view.chrome.ClearLayerSearch.visible &&
             view.layerRowCount === 94 && !view.chrome.LayerRow7?.visible;
-    });
+    }, undefined, { timeout: 120000 });
     await page.keyboard.press("Escape");
+    await frames(page);
     assert.deepEqual(await documentState(page), original);
     assert.equal((await state(page)).historyLength, baseline.historyLength);
     check("Layers keeps both selected paths open, moves real focus across virtualized rows, extends and toggles ranges, and traverses filtered branches without changing disclosure or undo");

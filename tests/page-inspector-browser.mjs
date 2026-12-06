@@ -238,8 +238,12 @@ export async function pageInspectorRegressions(page, reference, check, helpers, 
         await page.keyboard.press("Escape");
         await page.waitForFunction(() => !JSON.parse(globalThis.ferroDesign.ferroDesignState()).chrome.PageDuplicate);
         const from = {x: second.x, y: origin.y + 2.5 * origin.height + 4};
-        await touch("touchStart", from);
-        for (const step of [12, 30, 52, 72]) await touch("touchMove", {x: from.x, y: from.y - step});
+        await frames(page);
+        await Promise.all([
+            touch("touchStart", from),
+            touch("touchMove", {x: from.x, y: from.y - 12}),
+        ]);
+        for (const step of [30, 52, 72]) await touch("touchMove", {x: from.x, y: from.y - step});
         await touch("touchEnd");
         await page.waitForFunction(y => JSON.parse(globalThis.ferroDesign.ferroDesignState()).chrome.ActivePage.y < y - 5,
             origin.y + origin.height + 2);

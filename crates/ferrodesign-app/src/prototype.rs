@@ -7,7 +7,7 @@ use ferrodesign_core::{
     Document, DocumentError, Editor, NodeId, Point, PrototypeAction, PrototypeFrame, PrototypePlayer,
     PrototypeScene, PrototypeTimer, Transition, TransitionKind, Trigger, Viewport, MAX_DOCUMENT_DEPTH,
 };
-use ferroui_base::animation::{Clock, IClock, PlayState, TimeSpan};
+use ferroui_base::animation::{Clock, IClock, PlayState, SignedDuration};
 use ferroui_base::reactive::{AnonymousObserver, IDisposable, IObservable, Subscription};
 use ferroui_base::threading::{DispatcherPriority, DispatcherTimer};
 use ferroui_base::Ref;
@@ -545,7 +545,7 @@ impl PrototypeRuntime {
         let generation = self.animation_generation.get();
         let clock = Clock::new();
         let weak = Rc::downgrade(self);
-        let subscription = clock.subscribe(Rc::new(AnonymousObserver::new(move |time: TimeSpan| {
+        let subscription = clock.subscribe(Rc::new(AnonymousObserver::new(move |time: SignedDuration| {
             if let Some(runtime) = weak.upgrade() {
                 if runtime.animation_generation.get() == generation && runtime.is_active() {
                     runtime.tick_animation(time.total_milliseconds());

@@ -19,12 +19,21 @@ config = json.load(open(sys.argv[1]))
 groups = {g["name"]: g["scenarios"] for g in config["groups"]}
 if "smoke" in config:
     groups["smoke"] = config["smoke"]["scenarios"]
-if sys.argv[2] not in groups:
-    sys.exit("unknown group %r; groups: %s" % (sys.argv[2], ", ".join(groups)))
-print(",".join(groups[sys.argv[2]]))
+spec = sys.argv[2]
+if ":" in spec:
+    base, part_spec = spec.split(":", 1)
+    part, total = (int(x) for x in part_spec.split("/", 1))
+else:
+    base, part, total = spec, 1, 1
+if base not in groups or part < 1 or part > total:
+    sys.exit("unknown group %r; groups: %s" % (spec, ", ".join(groups)))
+items = groups[base]
+size = (len(items) + total - 1) // total
+print(",".join(items[(part - 1) * size : part * size]))
 PY
 )"
 
 cd "$root"
+slug="${group//[:\/]/-}"
 FERRODESIGN_DIST="$site" FERRODESIGN_MODES="$mode" FERRODESIGN_SCENARIOS="$scenarios" \
-    FERRODESIGN_REPORT="$root/browser-report/$group-$mode" node tests/browser.mjs
+    FERRODESIGN_REPORT="$root/browser-report/$slug-$mode" node tests/browser.mjs
