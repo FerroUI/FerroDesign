@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 
 export async function layerKeyboardNavigation(page, reference, check, helpers) {
-    const { fixtureNode, isolatedDocument, importFixture, clickNative, state, documentState } = helpers;
+    const { fixtureNode, isolatedDocument, importFixture, clickNative, frames, state, documentState } = helpers;
     const row = (id, name, parent = 1, children = []) => fixtureNode(reference, id, {
         kind: children.length ? "group" : "rectangle", name, parent, children,
         x: 10, y: 10, width: 30, height: 30,
@@ -48,7 +48,10 @@ export async function layerKeyboardNavigation(page, reference, check, helpers) {
     await press("Home", 6, [6]);
     await press("ArrowLeft", 6, [6]);
     await page.keyboard.press("Control+f");
-    await page.waitForFunction(() => JSON.parse(globalThis.ferroDesign.ferroDesignState()).chrome.LayerSearch?.focused);
+    await page.waitForFunction(() =>
+        JSON.parse(globalThis.ferroDesign.ferroDesignState()).chrome.LayerSearch?.focused &&
+        document.activeElement?.tagName === "INPUT");
+    await frames(page, 1);
     await page.keyboard.insertText("title");
     await page.waitForFunction(() => {
         const view = JSON.parse(globalThis.ferroDesign.ferroDesignState());

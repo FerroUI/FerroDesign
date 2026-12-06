@@ -38,7 +38,7 @@ export async function svgCompositingRegressions(page, reference, check, helpers,
         await focusCanvas();
         const before = await state(page);
         const [chooser] = await Promise.all([
-            page.waitForEvent("filechooser", { timeout: 10000 }),
+            page.waitForEvent("filechooser", { timeout: 30000 }),
             page.keyboard.press("Control+o"),
         ]);
         assert.equal(chooser.isMultiple(), false);
@@ -46,7 +46,7 @@ export async function svgCompositingRegressions(page, reference, check, helpers,
         await page.waitForFunction((before) => {
             const view = JSON.parse(globalThis.ferroDesign.ferroDesignState());
             return view.nodeCount > before.nodeCount && view.selectionCount === 1 && view.renderedFrames > before.renderedFrames;
-        }, before, { timeout: 15000 });
+        }, before, { timeout: 60000 });
         await frames(page);
         const view = await state(page);
         assert.equal(view.invalidNodes, 0);

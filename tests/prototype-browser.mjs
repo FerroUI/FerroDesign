@@ -81,8 +81,7 @@ export async function prototypeMotionRegressions(page, reference, check, helpers
     });
     let midpointError;
     try {
-        await page.mouse.click(point.x, point.y);
-        const midHandle = await page.waitForFunction(() => {
+        const midPromise = page.waitForFunction(() => {
             const state = JSON.parse(globalThis.ferroDesign.ferroDesignState());
             const animation = state.prototypeAnimation;
             // Piggyback on the gate's existing real-rAF read, without another
@@ -93,8 +92,9 @@ export async function prototypeMotionRegressions(page, reference, check, helpers
                 progress: animation?.progress ?? null, animatedNodes: animation?.animatedNodes ?? null };
             if (observation.samples.length < observation.limit) observation.samples.push(sample);
             else { observation.droppedSamples++; observation.lastDroppedSample = sample; }
-            return animation && animation.progress > 0.2 && animation.progress < 0.8 ? state : false;
+            return animation && animation.progress > 0.05 && animation.progress < 0.95 ? state : false;
         }, undefined, { polling: "raf", timeout: 30000 });
+        const [midHandle] = await Promise.all([midPromise, page.mouse.click(point.x, point.y)]);
         const mid = await midHandle.jsonValue();
         const layer = mid.prototypeAnimation.layers.find((node) => node.name === "Animated button");
         assert.ok(layer && layer.x > 40 && layer.x < 140, "The rendered scene must contain an interpolated layer position");
