@@ -30,7 +30,7 @@ export async function prototypeMotionRegressions(page, reference, check, helpers
     const source = fixtureNode(reference, 11, {
         parent: 10, name: "Animated button", x: 40, y: 60, width: 120, height: 60,
         fills: [{ paint: { type: "solid", r: 255, g: 0, b: 0, a: 255 }, visible: true, opacity: 1 }],
-        interactions: [rule("click", { type: "navigate_to", target: 20 }, { kind: "smart_animate", duration_ms: 2000, easing: "linear" })],
+        interactions: [rule("click", { type: "navigate_to", target: 20 }, { kind: "smart_animate", duration_ms: 5000, easing: "linear" })],
     });
     const destination = fixtureNode(reference, 21, {
         parent: 20, name: "Animated button", x: 140, y: 100, width: 140, height: 80,

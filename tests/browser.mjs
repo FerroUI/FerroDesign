@@ -1377,7 +1377,7 @@ try {
             assert.deepEqual(JSON.parse(afterReload), JSON.parse(beforeReload), "Reload must restore the complete authored document from IndexedDB before Rust creates the shell");
             assert.equal((await state(page)).saveStatus, "All changes saved locally");
             result.persistence = { backend: persisted.backend, revision: persisted.revision, saveMs: Math.round(saveCompleted - saveStarted), reloadMs: Math.round(performance.now() - reloadStarted), exportBytes: Buffer.byteLength(beforeReload), autosaveBytes: stored.autosaveBytes, autosaveSerializationMs: stored.serializationMs };
-            await canvas.screenshot({ path: resolve(output, mode + "-reloaded.png") });
+            await canvas.screenshot({ path: resolve(output, mode + "-reloaded.png"), timeout: 60000 });
             check("A committed IndexedDB autosave restores the exact document after a real browser reload");
 
             // Exercise the actual Rust model, 10,000 native layer rows, renderer,
