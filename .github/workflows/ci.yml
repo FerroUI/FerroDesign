@@ -44,7 +44,9 @@ jobs:
         scripts/browser-group.sh text-effects:7/8 WebGPU
         scripts/browser-group.sh text-effects:8/8 WebGPU
         scripts/browser-group.sh layout-selection:1/2 WebGPU
-        scripts/browser-group.sh layout-selection:2/2 WebGPU
+        scripts/browser-group.sh layout-selection:3/4 WebGPU
+        scripts/browser-group.sh layout-selection:10/11 WebGPU
+        scripts/browser-group.sh layout-selection:11/11 WebGPU
         scripts/browser-group.sh styles-prototype:1/3 WebGPU
         scripts/browser-group.sh styles-prototype:2/3 WebGPU
         scripts/browser-group.sh styles-prototype:3/3 WebGPU
@@ -56,7 +58,9 @@ jobs:
         scripts/browser-group.sh text-effects:7/8 WebGPU
         scripts/browser-group.sh text-effects:8/8 WebGPU
         scripts/browser-group.sh layout-selection:1/2 WebGPU
-        scripts/browser-group.sh layout-selection:2/2 WebGPU
+        scripts/browser-group.sh layout-selection:3/4 WebGPU
+        scripts/browser-group.sh layout-selection:10/11 WebGPU
+        scripts/browser-group.sh layout-selection:11/11 WebGPU
         scripts/browser-group.sh styles-prototype:1/3 WebGPU
         scripts/browser-group.sh styles-prototype:2/3 WebGPU
         scripts/browser-group.sh styles-prototype:3/3 WebGPU
