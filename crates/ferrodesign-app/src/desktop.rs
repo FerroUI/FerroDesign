@@ -1,29 +1,12 @@
-//! Native launchers using FerroUI platform providers and the Vello render backend.
-//!
-//! The hybrid renderer draws through Metal on macOS and the platform OpenGL
-//! context on Linux/X11 and Windows. CPU framebuffers remain the fallback;
-//! `--software` explicitly requests that path.
+//! Native launchers using FerroUI platform providers and the ProGPU render backend.
 
 use ferroui_controls::AppBuilder;
-use ferroui_harfbuzz::HarfBuzzApplicationExtensions;
-use ferroui_vello::{VelloApplicationExtensions, VelloOptions, VelloRenderingMode};
+use ferroui_progpu::ProGpuApplicationExtensions;
 use std::rc::Rc;
 
 /// Configure services without creating a window or connecting to a display server.
 pub fn configure(builder: AppBuilder, software: bool) -> AppBuilder {
-    let renderer = if software {
-        VelloOptions::with_rendering_mode(VelloRenderingMode::Cpu)
-    } else {
-        VelloOptions {
-            rendering_modes: [
-                Some(VelloRenderingMode::Hybrid),
-                Some(VelloRenderingMode::Cpu),
-                None,
-            ],
-            ..VelloOptions::default()
-        }
-    };
-    let builder = builder.with(Rc::new(renderer)).use_harfbuzz().use_vello();
+    let builder = builder.use_progpu();
 
     #[cfg(target_os = "macos")]
     {
@@ -98,7 +81,7 @@ pub fn run() -> i32 {
         };
         return match render_smoke(std::path::Path::new(path)) {
             Ok(()) => {
-                println!("Rendered FerroDesign with Vello CPU: {path}");
+                println!("Rendered FerroDesign with ProGPU: {path}");
                 0
             }
             Err(error) => {
@@ -124,7 +107,7 @@ pub fn run() -> i32 {
     builder.start_with_classic_desktop_lifetime(&args)
 }
 
-/// Draw the compiled-XAML application into a real Vello framebuffer and save a PNG.
+/// Draw the compiled-XAML application into a real ProGPU framebuffer and save a PNG.
 pub fn render_smoke(path: &std::path::Path) -> Result<(), Box<dyn std::error::Error>> {
     use ferroui_base::media::imaging::{BitmapEncoderOptions, PngBitmapEncoderOptions};
     use ferroui_headless::{
@@ -132,11 +115,7 @@ pub fn render_smoke(path: &std::path::Path) -> Result<(), Box<dyn std::error::Er
     };
 
     let builder = crate::app::build_app()
-        .use_harfbuzz()
-        .with(Rc::new(VelloOptions::with_rendering_mode(
-            VelloRenderingMode::Cpu,
-        )))
-        .use_vello()
+        .use_progpu()
         .use_headless(FerroHeadlessPlatformOptions {
             use_headless_drawing: false,
             ..FerroHeadlessPlatformOptions::default()
@@ -159,7 +138,7 @@ pub fn render_smoke(path: &std::path::Path) -> Result<(), Box<dyn std::error::Er
     window.show();
     let frame = window
         .capture_rendered_frame()
-        .ok_or_else(|| std::io::Error::other("Vello produced no frame"))?;
+        .ok_or_else(|| std::io::Error::other("ProGPU produced no frame"))?;
     let mut file = std::fs::File::create(path)?;
     frame.save(
         &mut file,
@@ -175,12 +154,12 @@ mod tests {
     use ferroui_controls::Application;
 
     #[test]
-    fn native_services_select_vello_without_opening_a_display() {
+    fn native_services_select_progpu_without_opening_a_display() {
         let builder = configure(AppBuilder::configure::<Application>(), true);
-        assert_eq!(builder.rendering_subsystem_name().as_deref(), Some("Vello"));
+        assert_eq!(builder.rendering_subsystem_name().as_deref(), Some("ProGPU"));
         assert_eq!(
             builder.text_shaping_subsystem_name().as_deref(),
-            Some("HarfBuzz")
+            Some("ProGPU")
         );
         #[cfg(target_os = "linux")]
         assert_eq!(builder.windowing_subsystem_name().as_deref(), Some("X11"));

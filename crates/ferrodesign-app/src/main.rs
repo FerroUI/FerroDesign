@@ -8,30 +8,28 @@ pub fn run_main(query: &str) -> Result<(), JsValue> {
     use ferroui_browser::{
         BrowserAppBuilder, BrowserPlatformOptions, BrowserRenderer, BrowserRenderingMode,
     };
+    use ferroui_progpu::ProGpuApplicationExtensions;
+
+    ferroui_browser::register_progpu_renderer(|builder| builder.use_progpu());
     let mut options = BrowserPlatformOptions::default();
-    options.renderer = BrowserRenderer::Vello;
-    options.rendering_mode = vec![
-        BrowserRenderingMode::WebGL2,
-        BrowserRenderingMode::Software2D,
-    ];
+    options.renderer = BrowserRenderer::ProGpu;
+    options.rendering_mode = vec![BrowserRenderingMode::WebGPU];
     for item in query.trim_start_matches('?').split('&') {
         let Some((key, value)) = item.split_once('=') else {
             continue;
         };
         match key {
-            "Renderer" if !value.eq_ignore_ascii_case("Vello") => {
+            "Renderer" if !value.eq_ignore_ascii_case("ProGPU") => {
                 return Err(JsValue::from_str(
-                    "This FerroDesign build uses the FerroUI Vello renderer.",
+                    "This FerroDesign build uses the FerroUI ProGPU renderer.",
                 ));
             }
             "RenderingMode" => {
                 let mode = BrowserRenderingMode::parse(value)
-                    .filter(|mode| matches!(mode, BrowserRenderingMode::Software2D | BrowserRenderingMode::WebGL2))
+                    .filter(|mode| matches!(mode, BrowserRenderingMode::WebGPU))
                     .ok_or_else(|| {
-                        JsValue::from_str("RenderingMode must be Software2D or WebGL2 for Vello.")
+                        JsValue::from_str("RenderingMode must be WebGPU for ProGPU.")
                     })?;
-                // An explicit surface request is exact. The default launch keeps a
-                // raster fallback for systems where a GPU context is unavailable.
                 options.rendering_mode = vec![mode];
             }
             _ => {}

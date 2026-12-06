@@ -15,13 +15,21 @@ for FERRODESIGN_TARGET in "$@"; do
         printf 'Skia entered the active FerroDesign graph for %s.\n' "$FERRODESIGN_TARGET" >&2
         exit 1
     fi
-    if [[ ! "$FERRODESIGN_GRAPH" =~ ferroui-vello ]]; then
-        printf 'FerroUI Vello is missing from the graph for %s.\n' "$FERRODESIGN_TARGET" >&2
+    if [[ "$FERRODESIGN_GRAPH" =~ ferroui-vello ]]; then
+        printf 'Vello entered the active FerroDesign graph for %s.\n' "$FERRODESIGN_TARGET" >&2
+        exit 1
+    fi
+    if [[ "$FERRODESIGN_TARGET" == "wasm32-unknown-emscripten" && "$FERRODESIGN_GRAPH" =~ ferroui-harfbuzz|harfbuzz-sys|wgpu-core|wgpu-hal|wgpu-native ]]; then
+        printf 'HarfBuzz or wgpu entered the active FerroDesign browser graph for %s.\n' "$FERRODESIGN_TARGET" >&2
+        exit 1
+    fi
+    if [[ ! "$FERRODESIGN_GRAPH" =~ ferroui-progpu ]]; then
+        printf 'FerroUI ProGPU is missing from the graph for %s.\n' "$FERRODESIGN_TARGET" >&2
         exit 1
     fi
     if [ -n "${FERRODESIGN_GRAPH_DIR:-}" ]; then
         mkdir -p "$FERRODESIGN_GRAPH_DIR"
         printf '%s\n' "$FERRODESIGN_GRAPH" > "$FERRODESIGN_GRAPH_DIR/$FERRODESIGN_TARGET.txt"
     fi
-    printf 'Verified FerroUI Vello without Skia: %s\n' "$FERRODESIGN_TARGET"
+    printf 'Verified FerroUI ProGPU without Skia/Vello: %s\n' "$FERRODESIGN_TARGET"
 done

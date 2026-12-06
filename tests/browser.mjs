@@ -58,9 +58,9 @@ const selectedScenarios = process.env.FERRODESIGN_SCENARIOS
     ? new Set(process.env.FERRODESIGN_SCENARIOS.split(",").map(value => value.trim()).filter(Boolean)) : null;
 const selectedModes = process.env.FERRODESIGN_MODES
     ? [...new Set(process.env.FERRODESIGN_MODES.split(",").map(value => value.trim()).filter(Boolean))]
-    : ["Software2D", "WebGL2"];
-assert.ok(selectedModes.length && selectedModes.every(mode => ["Software2D", "WebGL2"].includes(mode)),
-    "FERRODESIGN_MODES accepts Software2D and WebGL2 only");
+    : ["WebGPU"];
+assert.ok(selectedModes.length && selectedModes.every(mode => ["WebGPU", "Software2D", "WebGL2"].includes(mode)),
+    "FERRODESIGN_MODES accepts WebGPU, Software2D, and WebGL2 only");
 assert.ok(!selectedScenarios || selectedScenarios.size, "FERRODESIGN_SCENARIOS cannot be empty");
 await mkdir(output, { recursive: true });
 const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".wasm": "application/wasm", ".json": "application/json", ".png": "image/png", ".svg": "image/svg+xml" };
@@ -933,14 +933,28 @@ try {
     browser = await chromium.launch({
         headless: true,
         executablePath: process.env.FERRODESIGN_CHROMIUM || undefined,
-        args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"],
+        args: [
+            "--enable-unsafe-webgpu",
+            "--use-gl=angle",
+            "--use-angle=swiftshader",
+            "--enable-unsafe-swiftshader",
+            "--ignore-gpu-blocklist",
+            ...(process.platform === "linux"
+                ? [
+                    "--enable-features=Vulkan",
+                    "--use-vulkan=swiftshader",
+                    "--use-webgpu-adapter=swiftshader",
+                    "--disable-dev-shm-usage",
+                ]
+                : []),
+        ],
     });
     report.browser = browser.version();
     for (const mode of selectedModes) {
         const context = await browser.newContext({ viewport: { width: 1600, height: 1000 }, deviceScaleFactor: 1, acceptDownloads: true });
         await context.tracing.start({ screenshots: true, snapshots: true, sources: true });
         const page = await context.newPage();
-        const result = { requestedRenderer: "Vello", requestedMode: mode, status: "running", pageErrors: [], consoleErrors: [], checks: [] };
+        const result = { requestedRenderer: "ProGPU", requestedMode: mode, status: "running", pageErrors: [], consoleErrors: [], checks: [] };
         report.results.push(result);
         page.on("pageerror", (error) => result.pageErrors.push(error.stack || String(error)));
         page.on("console", (message) => { if (message.type() === "error") result.consoleErrors.push(message.text()); });
@@ -961,7 +975,7 @@ try {
             await frames(page);
             result.firstFrameMs = Math.round(performance.now() - started);
             result.initial = await state(page);
-            assert.equal(result.initial.renderer, "FerroUI Vello", "The default application backend must be Vello");
+            assert.equal(result.initial.renderer, "FerroUI ProGPU", "The default application backend must be ProGPU");
             assert.equal(result.initial.zoomLabel, Math.round(result.initial.zoom * 100) + "%", "Native zoom label must reflect the initial fitted camera");
             assert.ok(result.initial.pageCount > 0);
             const baseline = await canvas.screenshot({ path: resolve(output, mode + "-initial.png") });
@@ -970,6 +984,7 @@ try {
             assert.ok(result.pixels.colors >= 24, "The canvas must contain actual application pixels");
             result.surface = await page.evaluate(() => {
                 const canvas = document.querySelector("canvas.ferroui-canvas");
+                if (canvas.getContext("webgpu")) return { kind: "WebGPU" };
                 const gl = canvas.getContext("webgl2");
                 if (!gl) return { kind: canvas.getContext("2d") ? "Software2D" : "unknown" };
                 const debug = gl.getExtension("WEBGL_debug_renderer_info");
