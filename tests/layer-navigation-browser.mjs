@@ -72,6 +72,7 @@ export async function layerKeyboardNavigation(page, reference, check, helpers) {
             view.layerRowCount === 94 && !view.chrome.LayerRow7?.visible;
     }, undefined, { timeout: 120000 });
     await page.keyboard.press("Escape");
+    await frames(page);
     assert.deepEqual(await documentState(page), original);
     assert.equal((await state(page)).historyLength, baseline.historyLength);
     check("Layers keeps both selected paths open, moves real focus across virtualized rows, extends and toggles ranges, and traverses filtered branches without changing disclosure or undo");

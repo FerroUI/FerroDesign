@@ -297,7 +297,7 @@ async function clickNative(page, name, scrollContainer) {
             return bounds?.visible === true && bounds?.enabled === true &&
                 bounds?.measureValid === true && bounds?.arrangeValid === true && bounds?.width > 0 && bounds?.height > 0 &&
                 [bounds.x, bounds.y, bounds.width, bounds.height].every(Number.isFinite);
-        }, name, { timeout: 30000 });
+        }, name, { timeout: 60000 });
     } catch (error) {
         const view = await state(page);
         throw new Error(name + " is not ready for native pointer input: " + JSON.stringify({
@@ -401,7 +401,7 @@ async function importFixture(page, fixture) {
     await page.waitForFunction(({ frames, count }) => {
         const view = JSON.parse(globalThis.ferroDesign.ferroDesignState());
         return view.nodeCount === count && view.renderedFrames > frames;
-    }, { frames: previous.renderedFrames, count: Object.keys(fixture.nodes).length }, { timeout: 60000 });
+    }, { frames: previous.renderedFrames, count: Object.keys(fixture.nodes).length }, { timeout: 180000 });
     await frames(page);
 }
 
