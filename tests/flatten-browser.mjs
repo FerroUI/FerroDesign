@@ -80,6 +80,7 @@ export async function flattenRegressions(page, reference, check, helpers, mode) 
                 filtered.chrome.ToastText?.text === rejection, false,
             "The expected rejection must not already be visible before invoking Flatten");
         }
+        await waitForNativeFrame(page, filtered.renderedFrames, "Filtered Flatten action frame");
         await waitForNativeScene(page, filtered.sceneFrames + 1, "Filtered Flatten action");
         await clickNative(page, "Action-flatten", "ModalViewport");
         // Failed Flatten intentionally retains the palette. Require its exact

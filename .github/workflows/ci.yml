@@ -39,13 +39,19 @@ jobs:
       # on ProGPU WebGPU, one job each, and the document store in a real browser.
       browser-tests: |
         scripts/browser-group.sh geometry-paint WebGPU
-        scripts/browser-group.sh text-effects WebGPU
-        scripts/browser-group.sh layout-selection WebGPU
-        scripts/browser-group.sh styles-prototype WebGPU
+        scripts/browser-group.sh text-effects:1/2 WebGPU
+        scripts/browser-group.sh text-effects:2/2 WebGPU
+        scripts/browser-group.sh layout-selection:1/2 WebGPU
+        scripts/browser-group.sh layout-selection:2/2 WebGPU
+        scripts/browser-group.sh styles-prototype:1/2 WebGPU
+        scripts/browser-group.sh styles-prototype:2/2 WebGPU
         node tests/document-store-browser.mjs
       browser-tests-pull-request: |
         scripts/browser-group.sh geometry-paint WebGPU
-        scripts/browser-group.sh text-effects WebGPU
-        scripts/browser-group.sh layout-selection WebGPU
-        scripts/browser-group.sh styles-prototype WebGPU
+        scripts/browser-group.sh text-effects:1/2 WebGPU
+        scripts/browser-group.sh text-effects:2/2 WebGPU
+        scripts/browser-group.sh layout-selection:1/2 WebGPU
+        scripts/browser-group.sh layout-selection:2/2 WebGPU
+        scripts/browser-group.sh styles-prototype:1/2 WebGPU
+        scripts/browser-group.sh styles-prototype:2/2 WebGPU
         node tests/document-store-browser.mjs

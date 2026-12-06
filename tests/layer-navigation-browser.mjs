@@ -48,6 +48,7 @@ export async function layerKeyboardNavigation(page, reference, check, helpers) {
     await press("Home", 6, [6]);
     await press("ArrowLeft", 6, [6]);
     await page.keyboard.press("Control+f");
+    await page.waitForFunction(() => JSON.parse(globalThis.ferroDesign.ferroDesignState()).chrome.LayerSearch?.focused);
     await page.keyboard.insertText("title");
     await page.waitForFunction(() => {
         const view = JSON.parse(globalThis.ferroDesign.ferroDesignState());
