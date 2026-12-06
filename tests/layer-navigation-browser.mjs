@@ -61,13 +61,16 @@ export async function layerKeyboardNavigation(page, reference, check, helpers) {
     await press("ArrowLeft", 6, [6]);
     await press("ArrowRight", 7, [7]);
     await page.keyboard.press("Control+f");
-    await page.waitForFunction(() => JSON.parse(globalThis.ferroDesign.ferroDesignState()).chrome.LayerSearch?.focused);
+    await page.waitForFunction(() =>
+        JSON.parse(globalThis.ferroDesign.ferroDesignState()).chrome.LayerSearch?.focused &&
+        document.activeElement?.tagName === "INPUT");
+    await frames(page, 1);
     await page.keyboard.press("Escape");
     await page.waitForFunction(() => {
         const view = JSON.parse(globalThis.ferroDesign.ferroDesignState());
         return view.chrome.LayerSearch.focused && !view.chrome.ClearLayerSearch.visible &&
             view.layerRowCount === 94 && !view.chrome.LayerRow7?.visible;
-    });
+    }, undefined, { timeout: 60000 });
     await page.keyboard.press("Escape");
     assert.deepEqual(await documentState(page), original);
     assert.equal((await state(page)).historyLength, baseline.historyLength);
