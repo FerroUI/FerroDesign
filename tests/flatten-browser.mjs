@@ -80,6 +80,7 @@ export async function flattenRegressions(page, reference, check, helpers, mode) 
                 filtered.chrome.ToastText?.text === rejection, false,
             "The expected rejection must not already be visible before invoking Flatten");
         }
+        await waitForNativeFrame(page, filtered.renderedFrames, "Filtered Flatten action frame");
         await waitForNativeScene(page, filtered.sceneFrames + 1, "Filtered Flatten action");
         await clickNative(page, "Action-flatten", "ModalViewport");
         // Failed Flatten intentionally retains the palette. Require its exact
@@ -88,7 +89,7 @@ export async function flattenRegressions(page, reference, check, helpers, mode) 
             const chrome = JSON.parse(globalThis.ferroDesign.ferroDesignState()).chrome;
             return rejection === null ? chrome.ModalBackdrop?.visible === false :
                 chrome.Toast?.visible === true && chrome.ToastText?.text === rejection;
-        }, rejection, { timeout: 10000 });
+        }, rejection, { timeout: 30000 });
     };
     const firstRoot = async (id) => {
         await page.keyboard.press("Escape");

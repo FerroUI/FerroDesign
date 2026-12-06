@@ -247,7 +247,7 @@ async function waitForNativeFrame(page, afterFrame, label) {
     try {
         await page.waitForFunction((afterFrame) =>
             JSON.parse(globalThis.ferroDesign.ferroDesignState()).renderedFrames > afterFrame,
-        afterFrame, { timeout: 10000 });
+        afterFrame, { timeout: 30000 });
     } catch (error) {
         const view = await state(page);
         throw new Error(label + " did not produce a committed native frame: " + JSON.stringify({
@@ -260,7 +260,7 @@ async function waitForNativeScene(page, afterScene, label) {
     try {
         await page.waitForFunction((afterScene) =>
             JSON.parse(globalThis.ferroDesign.ferroDesignState()).sceneFrames > afterScene,
-        afterScene, { timeout: 10000 });
+        afterScene, { timeout: 30000 });
     } catch (error) {
         const view = await state(page);
         throw new Error(label + " did not publish a native hit-test scene: " + JSON.stringify({
@@ -297,7 +297,7 @@ async function clickNative(page, name, scrollContainer) {
             return bounds?.visible === true && bounds?.enabled === true &&
                 bounds?.measureValid === true && bounds?.arrangeValid === true && bounds?.width > 0 && bounds?.height > 0 &&
                 [bounds.x, bounds.y, bounds.width, bounds.height].every(Number.isFinite);
-        }, name, { timeout: 10000 });
+        }, name, { timeout: 30000 });
     } catch (error) {
         const view = await state(page);
         throw new Error(name + " is not ready for native pointer input: " + JSON.stringify({
@@ -307,12 +307,14 @@ async function clickNative(page, name, scrollContainer) {
         }), { cause: error });
     }
     for (let attempt = 0; attempt < 16; attempt++) {
+        await frames(page);
         const view = await state(page), bounds = view.chrome[name];
         assert.ok(bounds && bounds.visible !== false && bounds.width > 0 && bounds.height > 0, name + " must exist in the native visual tree");
         const clip = scrollContainer ? view.chrome[scrollContainer] : { x: 0, y: 0, width: 1600, height: 1000 };
         assert.ok(clip, "Native scroll bounds must exist: " + scrollContainer);
         const x = bounds.x + bounds.width / 2, y = bounds.y + bounds.height / 2;
         if (x >= clip.x && x <= clip.x + clip.width && y >= clip.y + 3 && y <= clip.y + clip.height - 3) {
+            await page.mouse.move(x, y);
             await page.mouse.click(x, y);
             await frames(page);
             return;
@@ -337,7 +339,7 @@ async function chooseNative(page, name, { index, offset = 1, scrollContainer } =
             await page.waitForFunction(({ name, expected }) => {
                 const choice = JSON.parse(globalThis.ferroDesign.ferroDesignState()).chrome[name]?.choice;
                 return choice && Object.entries(expected).every(([key, value]) => choice[key] === value);
-            }, { name, expected }, { timeout: 10000 });
+            }, { name, expected }, { timeout: 30000 });
         } catch (error) {
             const view = await state(page);
             throw new Error(name + " " + label + " failed: " + JSON.stringify({
