@@ -23,7 +23,10 @@ ferroui-controls = { path = "../../FerroUI/src/FerroUI.Controls" }
 ferroui-markup = { path = "../../FerroUI/src/Markup/FerroUI.Markup" }
 ferroui-markup-xaml = { path = "../../FerroUI/src/Markup/FerroUI.Markup.Xaml" }
 ferroui-themes-fluent = { path = "../../FerroUI/src/FerroUI.Themes.Fluent" }
-ferroui-fonts-inter = { path = "../../FerroUI/src/FerroUI.Fonts.Inter" }
+# In the browser the Inter faces are files of the site that the loader fetches beside the module and
+# registers before the start (FerroUI/docs/apps.md, section 5); other targets embed them. Every
+# weight: a document can name any.
+ferroui-fonts-inter = { path = "../../FerroUI/src/FerroUI.Fonts.Inter", features = ["separate-assets"] }
 ferroui-progpu = { path = "../../FerroUI/src/ProGPU/FerroUI.ProGPU" }
 serde_json = "1"
 url = { workspace = true }
