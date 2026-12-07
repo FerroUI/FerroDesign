@@ -33,6 +33,9 @@ jobs:
       # The script tests of the host page and the browser test harness (no browser needed).
       script: node --test tests/*.test.mjs
       browser-package: ferrodesign-app
+      # GitHub Pages compresses with gzip only: the module is published as brotli and decoded by the
+      # loader of the page (FerroUI/docs/apps.md, "Brotli for GitHub Pages").
+      browser-brotli: true
       # The module is ProGPU-only: no Skia, Vello, HarfBuzz, or wgpu in the browser graph.
       browser-script: scripts/check-renderer.sh wasm32-unknown-emscripten
       # The Playwright scenarios against the built site: each group of scripts/browser-ci-groups.json
